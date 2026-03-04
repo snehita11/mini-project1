@@ -1,0 +1,204 @@
+// app.js (Single file containing backend + frontend)
+
+// ---------------- BACKEND (Node.js + Express) ----------------
+const express = require("express");
+const bodyParser = require("body-parser");
+const app = express();
+const PORT = 3000;
+
+// Middleware
+app.use(bodyParser.json());
+app.use(express.static(__dirname + "/public"));
+
+// In-memory database (for demo)
+let students = [];
+let companies = [];
+let placements = [];
+
+// Routes
+app.post("/api/students", (req, res) => {
+  const { name, roll, branch } = req.body;
+  students.push({ name, roll, branch });
+  res.json({ message: "Student added successfully", students });
+});
+
+app.post("/api/companies", (req, res) => {
+  const { companyName, role, packageOffered } = req.body;
+  companies.push({ companyName, role, packageOffered });
+  res.json({ message: "Company added successfully", companies });
+});
+
+app.post("/api/placements", (req, res) => {
+  const { roll, companyName } = req.body;
+  const student = students.find(s => s.roll === roll);
+  const company = companies.find(c => c.companyName === companyName);
+  if (student && company) {
+    placements.push({ student: student.name, company: company.companyName });
+    res.json({ message: "Placement recorded successfully", placements });
+  } else {
+    res.status(400).json({ message: "Invalid student or company" });
+  }
+});
+
+app.get("/api/data", (req, res) => {
+  res.json({ students, companies, placements });
+});
+
+// Start server
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`);
+});
+
+// ---------------- FRONTEND (HTML + CSS + JS) ----------------
+// Save this part as public/index.html
+/*
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Campus Placement Management System</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: #fff;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .section {
+      background: rgba(255,255,255,0.1);
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 5px;
+      border: none;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 5px;
+      background: #00c6ff;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #0072ff;
+    }
+    .output {
+      margin-top: 15px;
+      background: rgba(0,0,0,0.3);
+      padding: 10px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Campus Placement Management System</h1>
+
+  <div class="section">
+    <h2>Add Student</h2>
+    <label>Name</label>
+    <input id="studentName" type="text">
+    <label>Roll</label>
+    <input id="studentRoll" type="text">
+    <label>Branch</label>
+    <input id="studentBranch" type="text">
+    <button onclick="addStudent()">Add Student</button>
+    <div id="studentOutput" class="output"></div>
+  </div>
+
+  <div class="section">
+    <h2>Add Company</h2>
+    <label>Company Name</label>
+    <input id="companyName" type="text">
+    <label>Role</label>
+    <input id="companyRole" type="text">
+    <label>Package Offered</label>
+    <input id="companyPackage" type="text">
+    <button onclick="addCompany()">Add Company</button>
+    <div id="companyOutput" class="output"></div>
+  </div>
+
+  <div class="section">
+    <h2>Record Placement</h2>
+    <label>Student Roll</label>
+    <input id="placementRoll" type="text">
+    <label>Company Name</label>
+    <input id="placementCompany" type="text">
+    <button onclick="addPlacement()">Record Placement</button>
+    <div id="placementOutput" class="output"></div>
+  </div>
+
+  <div class="section">
+    <h2>All Data</h2>
+    <button onclick="fetchData()">View Data</button>
+    <div id="allData" class="output"></div>
+  </div>
+
+  <script>
+    async function addStudent() {
+      const res = await fetch("/api/students", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          name: document.getElementById("studentName").value,
+          roll: document.getElementById("studentRoll").value,
+          branch: document.getElementById("studentBranch").value
+        })
+      });
+      const data = await res.json();
+      document.getElementById("studentOutput").innerText = JSON.stringify(data, null, 2);
+    }
+
+    async function addCompany() {
+      const res = await fetch("/api/companies", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          companyName: document.getElementById("companyName").value,
+          role: document.getElementById("companyRole").value,
+          packageOffered: document.getElementById("companyPackage").value
+        })
+      });
+      const data = await res.json();
+      document.getElementById("companyOutput").innerText = JSON.stringify(data, null, 2);
+    }
+
+    async function addPlacement() {
+      const res = await fetch("/api/placements", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          roll: document.getElementById("placementRoll").value,
+          companyName: document.getElementById("placementCompany").value
+        })
+      });
+      const data = await res.json();
+      document.getElementById("placementOutput").innerText = JSON.stringify(data, null, 2);
+    }
+
+    async function fetchData() {
+      const res = await fetch("/api/data");
+      const data = await res.json();
+      document.getElementById("allData").innerText = JSON.stringify(data, null, 2);
+    }
+  </script>
+</body>
+</html>
+*/
